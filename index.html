@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Time Picker Demo</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-100 min-h-screen flex items-center justify-center p-4">
+    <div class="bg-white rounded-lg shadow-lg p-8 w-full max-w-md">
+        <h1 class="text-2xl font-bold text-gray-800 mb-6">Time Picker</h1>
+        
+        <div class="space-y-4">
+            <div>
+                <label for="timeInput" class="block text-sm font-medium text-gray-700 mb-2">
+                    Enter Time
+                </label>
+                <input
+                    type="text"
+                    id="timeInput"
+                    placeholder="e.g., 1.30pm, 1:30 pm, 1pm"
+                    class="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 transition"
+                />
+                <p class="text-xs text-gray-500 mt-2">Formats: 1.30pm, 1:30 pm, 1pm, etc.</p>
+            </div>
+
+            <div class="pt-4 border-t border-gray-200">
+                <p class="text-sm text-gray-600 mb-2">Normalized Time:</p>
+                <div id="output" class="text-2xl font-bold text-blue-600">
+                    —
+                </div>
+                <p id="error" class="text-sm text-red-600 mt-2 hidden"></p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const timeInput = document.getElementById('timeInput');
+        const output = document.getElementById('output');
+        const errorMsg = document.getElementById('error');
+
+        /**
+         * Parse time string in various formats and return normalized h:mm AM/PM
+         * Accepts: 1.30pm, 1:30 pm, 1pm, 1 30 pm, etc.
+         * If no am/pm detected, defaults to AM
+         */
+        function parseTime(input) {
+            const trimmed = input.trim();
+            if (!trimmed) return null;
+
+            // Extract am/pm indicator
+            const ampmMatch = trimmed.match(/\b(am|pm)\b/i);
+            const ampm = ampmMatch ? ampmMatch[1].toUpperCase() : 'AM';
+            const timeStr = trimmed.replace(/\b(am|pm)\b/i, '').trim();
+
+            // Extract hour and minute using regex to handle . : or space separators
+            const timeMatch = timeStr.match(/(\d{1,2})\s*[:.\s]\s*(\d{2})/);
+            
+            let hour, minute;
+            
+            if (timeMatch) {
+                // Format with separator (e.g., 1.30, 1:30, 1 30)
+                hour = parseInt(timeMatch[1], 10);
+                minute = parseInt(timeMatch[2], 10);
+            } else {
+                // Format without minute (e.g., 1pm)
+                const hourMatch = timeStr.match(/(\d{1,2})/);
+                if (!hourMatch) return null;
+                hour = parseInt(hourMatch[1], 10);
+                minute = 0;
+            }
+
+            // Validate hour and minute
+            if (hour < 1 || hour > 12 || minute < 0 || minute > 59) {
+                return null;
+            }
+
+            // Format output
+            const paddedMinute = minute.toString().padStart(2, '0');
+            return `${hour}:${paddedMinute} ${ampm}`;
+        }
+
+        /**
+         * Update the output display and error state
+         */
+        function updateDisplay() {
+            const input = timeInput.value;
+            const normalized = parseTime(input);
+
+            if (normalized) {
+                output.textContent = normalized;
+                errorMsg.classList.add('hidden');
+                errorMsg.textContent = '';
+            } else if (input.trim()) {
+                output.textContent = '—';
+                errorMsg.textContent = 'Invalid time format';
+                errorMsg.classList.remove('hidden');
+            } else {
+                output.textContent = '—';
+                errorMsg.classList.add('hidden');
+            }
+        }
+
+        /**
+         * Handle blur: replace input with normalized value if valid
+         */
+        function handleBlur() {
+            const input = timeInput.value;
+            const normalized = parseTime(input);
+
+            if (normalized) {
+                timeInput.value = normalized;
+                output.textContent = normalized;
+                errorMsg.classList.add('hidden');
+            }
+        }
+
+        // Event listeners
+        timeInput.addEventListener('input', updateDisplay);
+        timeInput.addEventListener('blur', handleBlur);
+    </script>
+</body>
+</html>
